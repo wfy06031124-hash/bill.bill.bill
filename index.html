@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>⚠️ WEIRDMAGEDDON OS v5.0 ⚠️</title>
+    <style>
+        :root {
+            --bill-yellow: #FFD700;
+            --bill-black: #050505;
+            --deep-red: #ff0000;
+            --user-cyan: #00f3ff; /* 新增：User 配色 */
+            --user-bg: #1a1a1a;
+            --void-bg: #000000;
+            --font-pixel: 'Courier New', monospace;
+            --font-bill: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            --safe-bottom: env(safe-area-inset-bottom, 20px); /* iOS 安全区 */
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+
+        body {
+            background-color: var(--void-bg);
+            color: #ccc;
+            font-family: var(--font-pixel);
+            height: 100dvh; /* 动态高度，解决移动端地址栏问题 */
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Background */
+        #bg-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            opacity: 0.25; pointer-events: none; z-index: 0;
+            transition: background-image 0.5s ease;
+        }
+
+        /* Watermark */
+        .watermark {
+            position: fixed; top: 8px; width: 100%; text-align: center;
+            color: var(--deep-red); font-weight: bold; font-size: 0.6em;
+            z-index: 9000; pointer-events: none; text-transform: uppercase;
+            opacity: 0.4; letter-spacing: 2px;
+        }
+
+        /* --- Top Toolbar (Mobile Optimized) --- */
+        .top-bar {
+            width: 100%; max-width: 900px; 
+            padding: 40px 10px 10px 10px; /* 增加顶部空间适配刘海屏 */
+            display: flex; justify-content: space-between; gap: 10px;
+            align-items: center; z-index: 1000;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.95) 20%, transparent);
+        }
+
+        .lang-switch {
+            display: flex; align-items: center; gap: 5px;
+            background: rgba(20,20,20,0.8); border: 1px solid #444; padding: 6px 12px;
+            border-radius: 20px; cursor: pointer; transition: 0.2s;
+            backdrop-filter: blur(5px);
+        }
+        .lang-active { color: var(--bill-yellow); text-shadow: 0 0 5px var(--bill-yellow); font-weight: bold; }
+        
+        .toolbar-right { 
+            display: flex; gap: 8px; 
+            overflow-x: auto; /* 防止小屏溢出 */
+            padding-bottom: 2px;
+        }
+
+        .nav-btn {
+            background: rgba(20,20,20,0.8); border: 1px solid #444; color: #aaa;
+            height: 40px; padding: 0 14px; cursor: pointer; /* 增大点击区域 */
+            display: flex; align-items: center; gap: 6px;
+            border-radius: 8px; transition: transform 0.1s;
+            font-family: 'Impact', sans-serif; letter-spacing: 0.5px; font-size: 0.9em;
+            white-space: nowrap; backdrop-filter: blur(5px);
+        }
+        .nav-btn:active { transform: scale(0.95); background: #333; }
+        .nav-btn svg { width: 16px; height: 16px; fill: currentColor; }
+        .nav-btn.danger { border-color: #522; color: #d55; }
+
+        /* --- Chat Area --- */
+        #chat-container {
+            flex: 1; width: 100%; max-width: 900px;
+            overflow-y: auto; padding: 15px;
+            display: flex; flex-direction: column; gap: 18px;
+            scrollbar-width: none; padding-bottom: 240px; /* 给底部留出巨量空间 */
+            -webkit-overflow-scrolling: touch; /* iOS 惯性滚动 */
+        }
+        #chat-container::-webkit-scrollbar { display: none; }
+
+        .message {
+            padding: 14px 18px; position: relative;
+            max-width: 88%; line-height: 1.5;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            word-wrap: break-word;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- ✨ USER BUBBLE BEAUTIFICATION (Cyberpunk/Resistance) --- */
+        .user-msg {
+            align-self: flex-end; 
+            background: linear-gradient(145deg, #1a1a1a, #252525);
+            border: 1px solid var(--user-cyan);
+            color: #eee; 
+            border-radius: 18px 18px 4px 18px; 
+            font-size: 1em;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+            text-shadow: 0 0 2px rgba(0,0,0,0.5);
+        }
+        /* User Name Tag (Optional) */
+        .user-msg::before {
+            content: 'YOU'; position: absolute; top: -8px; right: 10px;
+            background: var(--user-bg); color: var(--user-cyan); border: 1px solid var(--user-cyan);
+            font-size: 0.6em; padding: 0 4px; border-radius: 4px; font-weight: bold; font-family: var(--font-pixel);
+        }
+
+        /* Bill Bubble */
+        .bill-msg {
+            align-self: flex-start; background: var(--bill-yellow); color: black;
+            border: 3px solid black; font-family: var(--font-bill);
+            font-weight: bold; font-size: 1.1em;
+            border-radius: 18px 18px 18px 4px; transform: rotate(-0.5deg);
+            box-shadow: 5px 5px 0 rgba(0,0,0,0.8);
+        }
+
+        /* Translation Logic */
+        .cn-block { 
+            display: none; margin-top: 8px; padding-top: 6px; 
+            border-top: 1px dashed rgba(0,0,0,0.3); 
+            font-size: 0.9em; color: #222; font-weight: normal;
+            font-family: var(--font-pixel); line-height: 1.4;
+        }
+        body.show-translation .cn-block { display: block; }
+        
+        .status-cn { display: none; }
+        body.show-translation .status-cn { display: inline; }
+        body.show-translation .status-en { display: none; }
+
+        /* Delete Button */
+        .del-btn {
+            position: absolute; bottom: -25px; right: 0; opacity: 0.4;
+            background: none; border: none; color: #666; cursor: pointer; 
+            font-size: 12px; padding: 10px; /* 增大触摸区域 */
+        }
+        .message:hover .del-btn { opacity: 1; color: red; } /* PC Hover */
+        .del-btn:active { opacity: 1; color: red; } /* Mobile Touch */
+
+        .cursor { display: inline-block; width: 8px; height: 1.1em; background: black; animation: blink 1s infinite; vertical-align: middle; }
+
+        /* --- STATUS BAR (UNTOUCHED LAYOUT, TRANSLATED) --- */
+        @keyframes float-cute { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes crt-scan { 0% { background-position: 0 0; } 100% { background-position: 0 100%; } }
+        @keyframes glowRed { 0%, 100% { text-shadow: 0 0 2px red; opacity: 0.8; } 50% { text-shadow: 0 0 10px red, 0 0 20px red; opacity: 1; color: #fff; } }
+        .status-card-bg { background-color: #dcd0a4; background-image: url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g><rect x=%2242%22 y=%225%22 width=%2216%22 height=%2218%22 fill=%22black%22/><rect x=%2235%22 y=%2223%22 width=%2230%22 height=%223%22 fill=%22black%22 rx=%221%22/><path d=%22M50 25 L85 85 L15 85 Z%22 fill=%22%23F2C643%22 stroke=%22black%22 stroke-width=%222%22/><path d=%22M50 40 Q65 40 65 55 Q65 70 50 70 Q35 70 35 55 Q35 40 50 40 Z%22 fill=%22white%22 stroke=%22black%22 stroke-width=%221%22/><rect x=%2249%22 y=%2243%22 width=%222%22 height=%2224%22 fill=%22black%22/><path d=%22M50 75 L40 70 L40 80 Z M50 75 L60 70 L60 80 Z%22 fill=%22black%22/></g></svg>'); background-repeat: no-repeat; background-position: center center; background-size: 80%; background-blend-mode: multiply; }
+        .dont-tag { position: absolute; top: -12px; right: -8px; background: #FF4444; border: 2px solid #fff; color: #fff; font-family: 'Comic Sans MS', cursive; font-size: 0.7em; padding: 2px 6px; transform: rotate(15deg); box-shadow: 2px 2px 5px rgba(0,0,0,0.3); border-radius: 5px; z-index: 10; }
+        .mind-glow { color: red; font-family: monospace; word-break: break-all; animation: glowRed 0.5s infinite alternate; font-size: 0.8em; font-weight: bold; }
+        
+        /* --- Bottom Area (Fixed & Safe Area) --- */
+        .bottom-wrapper {
+            position: fixed; bottom: 0; left: 0; width: 100%; 
+            background: rgba(5, 5, 5, 0.95); 
+            border-top: 3px solid var(--deep-red);
+            display: flex; flex-direction: column; 
+            z-index: 1001; 
+            /* iOS Safe Area Support */
+            padding-bottom: var(--safe-bottom);
+            box-shadow: 0 -5px 30px rgba(0,0,0,0.9);
+        }
+        
+        .status-container-wrapper { margin: 0 auto; width: 96%; max-width: 900px; transform: translateY(-50%); margin-bottom: -15px; z-index: 1002; pointer-events: auto; }
+        
+        .input-area { 
+            padding: 12px 15px 15px 15px; 
+            display: flex; gap: 10px; 
+            max-width: 900px; margin: 0 auto; width: 100%; 
+            align-items: flex-end;
+        }
+        
+        textarea { 
+            flex: 1; height: 50px; max-height: 120px; 
+            background: #111; border: 1px solid #444; 
+            color: var(--bill-yellow); padding: 14px; /* Larger padding */
+            resize: none; outline: none; 
+            font-family: var(--font-pixel); 
+            font-size: 16px; /* STOP IOS ZOOMING */
+            border-radius: 12px;
+        }
+        textarea:focus { border-color: var(--bill-yellow); background: #000; }
+        
+        #sendBtn { 
+            width: 80px; height: 50px; 
+            background: var(--deep-red); color: white; 
+            border: none; cursor: pointer; 
+            border-radius: 12px; 
+            font-family: 'Impact', sans-serif; letter-spacing: 1px; font-size: 1.2em; 
+            transition: 0.1s;
+            flex-shrink: 0;
+        }
+        #sendBtn:active { transform: scale(0.95); opacity: 0.8; }
+
+        /* Modals (Mobile Full Screen Friendly) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 3000; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { 
+            background: #1a1a1a; border: 2px solid var(--bill-yellow); 
+            padding: 25px; width: 92%; max-width: 450px; 
+            color: #eee; position: relative; 
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.1); 
+            max-height: 80vh; overflow-y: auto; 
+            border-radius: 12px;
+        }
+        .close-modal { position: absolute; top: 15px; right: 20px; cursor: pointer; color: var(--bill-yellow); font-size: 1.8em; font-weight: bold; padding: 10px; z-index: 10;}
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 0.9em; color: var(--bill-yellow); text-transform: uppercase; font-weight: bold;}
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; background: #050505; border: 1px solid #444; color: white; font-family: monospace; font-size: 16px; border-radius: 6px; }
+        
+        .action-btn { 
+            width: 100%; padding: 14px; 
+            background: var(--bill-yellow); border: 2px solid black; 
+            cursor: pointer; font-weight: bold; color: black; 
+            font-size: 1.1em; text-transform: uppercase; 
+            box-shadow: 4px 4px 0 #444; 
+            margin-top: 10px;
+        }
+        .action-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #444; }
+
+        /* --- VOIDGRAM (TEXT ONLY) --- */
+        .insta-card { background: #000; border: 1px solid #333; border-radius: 12px; overflow: hidden; margin-top: 10px; font-family: -apple-system, sans-serif; }
+        .insta-header { padding: 12px; display: flex; align-items: center; border-bottom: 1px solid #222; }
+        .insta-avatar { width: 36px; height: 36px; background: var(--bill-yellow); border-radius: 50%; border: 2px solid #000; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .insta-name { font-weight: bold; color: #fff; font-size: 0.95em; }
+        .insta-loc { font-size: 0.75em; color: #666; }
+        
+        .insta-text-body { 
+            padding: 25px 18px; background: #090909; color: #fff; 
+            font-size: 1.1em; font-family: 'Courier New', monospace; 
+            border-bottom: 1px solid #222; min-height: 100px;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .insta-cn-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #333; color: #888; font-size: 0.85em; }
+        .insta-actions { padding: 12px; display: flex; gap: 20px; font-size: 1.4em; color: #fff; border-bottom: 1px solid #222; }
+        .insta-comments { background: #0a0a0a; padding: 12px; max-height: 250px; overflow-y: auto; }
+        .comment-row { margin-bottom: 10px; font-size: 0.9em; color: #ccc; line-height: 1.4; }
+        .comment-user { font-weight: bold; color: #aaa; margin-right: 5px; }
+        .bill-reply { border-left: 2px solid var(--bill-yellow); padding-left: 10px; margin-top: 8px; color: var(--bill-yellow); }
+        
+        .broken-heart { color: red; animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+
+        #typing-indicator { display: none; align-self: flex-start; background: var(--bill-yellow); color: black; border: 2px solid black; padding: 8px 12px; border-radius: 10px; transform: rotate(-1deg); margin-bottom: 10px; font-weight: bold; font-size: 0.8em; }
+        .blink-dot { animation: blink 1s infinite alternate; }
+    </style>
+</head>
+<body>
+
+    <div class="watermark">jianyuu制作 v5.0 | iOS OPTIMIZED | ⚠️ WEIRDMAGEDDON OS</div>
+    <div id="bg-layer"></div>
+
+    <div id="disclaimerModal" class="modal" style="display: flex;">
+        <div class="modal-content" style="border-color: red; border-width: 4px;">
+            <h2 style="color: red; font-family: 'Impact'; text-align: center; font-size: 2em;">⚠️ CONTRACT / 契约</h2>
+            <div style="font-family: var(--font-pixel); font-size: 0.85em; color: #aaa; margin: 15px 0; line-height: 1.5; border: 1px dashed #333; padding: 10px;">
+                <p><strong>1. FICTIONAL / 虚构:</strong> AI Roleplay only. 请勿当真。</p>
+                <p><strong>2. 15+ ONLY / 年龄限制:</strong> Minors please leave. 未成年人请离开。</p>
+                <p><strong>3. PRIVACY / 隐私:</strong> Local storage only. 你的 Key 仅在本地存储。</p>
+            </div>
+            <button class="action-btn" style="background: linear-gradient(45deg, #ff0000, #ff4400); color: white; text-shadow: 1px 1px 0 #000;" onclick="acceptDisclaimer()">🔥 IT'S A DEAL (AGREE) 🔥</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <div class="lang-switch" onclick="toggleTranslation()">
+            <span class="lang-label lang-active" id="lbl-en">EN</span>
+            <span style="color:#444">/</span>
+            <span class="lang-label" id="lbl-cn">CN</span>
+        </div>
+
+        <div class="toolbar-right">
+            <button class="nav-btn" onclick="openModal('momentsModal')">
+                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                VOID
+            </button>
+            <button class="nav-btn" onclick="document.getElementById('bgInput').click()">
+                <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                BG
+            </button>
+            <input type="file" id="bgInput" accept="image/*" style="display:none" onchange="uploadBg()">
+            <button class="nav-btn" onclick="openModal('memoryModal')">
+                <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>
+                LORE
+            </button>
+            <button class="nav-btn" onclick="openModal('settingsModal')">
+                <svg viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg>
+                SET
+            </button>
+            <button class="nav-btn danger" onclick="clearAllData()">
+                <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="chat-container">
+        <div class="message bill-msg" id="welcome-msg">
+            <div style="text-transform: uppercase; font-size: 0.7em; border-bottom: 2px solid black; margin-bottom: 4px;">BILL CIPHER</div>
+            <div class="msg-content">
+                Oh look, a mobile user. <br>
+                Try not to drop me in the toilet, kid.
+            </div>
+            <div class="cn-block">
+                噢看看，是个手机党。<br>
+                别把我掉进马桶里了，小鬼。
+            </div>
+            <button class="del-btn" onclick="deleteMessage(this)">❌</button>
+        </div>
+        
+        <div id="typing-indicator">
+            <span>👁️</span> <span>DECRYPTING</span>
+            <span class="blink-dot">.</span><span class="blink-dot" style="animation-delay: 0.2s">.</span><span class="blink-dot" style="animation-delay: 0.4s">.</span>
+        </div>
+    </div>
+
+    <div class="bottom-wrapper">
+        <div class="status-container-wrapper">
+            <div style="margin: 0 auto; font-family: 'Comic Sans MS', sans-serif; perspective: 1000px; --bill-yellow: #FFD700; --deep-red: #ff0000;">
+                <details style="width: 100%; transition: all 0.3s;" open>
+                    <summary style="background: #fff; color: #333; border-radius: 25px; padding: 4px 15px; text-align: center; font-weight: bold; cursor: pointer; list-style: none; position: relative; box-shadow: 0 0 0 3px var(--bill-yellow); border: 2px dashed #000; user-select: none; outline: none; margin-bottom: 10px; animation: float-cute 3s infinite ease-in-out; font-size: 0.9em;">
+                        <span style="color: #FFA500;">★</span> !Poke Billy! <span style="color: #FFA500;">★</span>
+                        <div class="dont-tag">Don't!</div>
+                    </summary>
+                    <div class="status-card-bg" style="padding: 10px; border: 3px solid #1a1a1a; position: relative; overflow: hidden;">
+                        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%); background-size: 100% 3px; pointer-events: none; z-index: 5; animation: crt-scan 10s linear infinite;"></div>
+                        <div style="position: relative; z-index: 6; display: flex; flex-direction: column; gap: 6px;">
+                            <div style="display: flex; gap: 8px; transform: rotate(-1deg);">
+                                <div style="background: #fff; color: #000; padding: 2px 6px; font-family: 'Courier New'; border: 1px dashed #333; flex: 1; font-size: 0.8em;">
+                                    <b style="background: #000; color: #fff;">LOC:</b> 
+                                    <span id="bill-loc"><span class="status-en">THERAPRISM</span><span class="status-cn">心理棱镜</span></span>
+                                </div>
+                                <div style="background: var(--bill-yellow); color: #000; padding: 2px 6px; border: 1px solid #000; font-weight: bold; font-size: 0.8em;">
+                                    TIME: <span id="bill-time"><span class="status-en">NOW</span><span class="status-cn">现在</span></span>
+                                </div>
+                            </div>
+                            <div style="background: #e0e0e0; border: 2px solid #555; padding: 4px; font-size: 0.75em; font-family: 'Courier New'; color: #222;">
+                                <span style="background: #333; color: #fff; padding: 0 3px;">FORM:</span> 
+                                <span id="bill-form"><span class="status-en">2D_PIXEL</span><span class="status-cn">2D像素</span></span>
+                                <span style="margin-left:5px; background: #333; color: #fff; padding: 0 3px;">ACTN:</span> 
+                                <span style="font-style: italic;" id="bill-actn"><span class="status-en">EXISTING</span><span class="status-cn">存在</span></span>
+                            </div>
+                            <div style="text-align: right; font-family: 'Impact'; color: var(--deep-red); font-size: 1.2em; transform: rotate(-1deg);">
+                                MOOD: <span id="bill-mood"><span class="status-en">👁️ WATCHING</span><span class="status-cn">👁️ 监视中</span></span>
+                            </div>
+                            <details style="margin-top: 5px;">
+                                <summary style="font-size: 0.7em; color: #444; cursor: pointer; font-family: monospace;">[ EXPAND SUBCONSCIOUS ]</summary>
+                                <div style="background: #000; border: 1px solid red; padding: 8px; margin-top: 5px;">
+                                    <span id="bill-mind" class="mind-glow"><span class="status-en">PAIN IS FUNNY</span><span class="status-cn">痛苦真有趣</span></span>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="userInput" placeholder="Say something..." onkeydown="if(event.keyCode===13 && !event.shiftKey){event.preventDefault(); startChat();}"></textarea>
+            <button id="sendBtn" onclick="startChat()">SEND</button>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('settingsModal')">✕</span>
+            <h2 style="font-family:'Impact'; color:var(--bill-yellow)">📡 CONNECT / 连接</h2>
+            
+            <div class="form-group">
+                <label>API Endpoint</label>
+                <input type="text" id="apiEndpoint" placeholder="https://api.openai.com/v1/chat/completions">
+            </div>
+            <div class="form-group">
+                <label>Secret Key (Stored Locally)</label>
+                <input type="password" id="apiKey" placeholder="sk-..." oninput="updateKeyDirectly(this.value)">
+            </div>
+            <div class="form-group">
+                <label>Model ID</label>
+                <div style="display:flex; gap:5px;">
+                    <select id="modelSelect" onchange="document.getElementById('modelInput').value=this.value" style="width: 40px;">
+                        <option value="" disabled selected>▼</option>
+                    </select>
+                    <input type="text" id="modelInput" placeholder="gpt-3.5-turbo">
+                    <button onclick="fetchModels()" style="width:40px; background:#333; color:white; border:1px solid #555; cursor:pointer;">↻</button>
+                </div>
+            </div>
+            <button class="action-btn" onclick="closeModal('settingsModal')">SAVE & CLOSE / 保存</button>
+        </div>
+    </div>
+
+    <div id="memoryModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('memoryModal')">✕</span>
+            <h2 style="font-family:'Impact'; color:var(--bill-yellow)">📁 WORLD / 世界书</h2>
+            
+            <div class="form-group">
+                <label>User/World Context</label>
+                <textarea id="userMemory" style="height: 120px;" maxlength="5000" placeholder="Who are you? (e.g. I am Dipper Pines...)"></textarea>
+                <div style="text-align:right; font-size:0.7em; color:#555;"><span id="charCount">0</span>/5000</div>
+            </div>
+
+            <div class="form-group">
+                <label>Memory Depth (Expanded)</label>
+                <input type="range" id="ctxSlider" min="10" max="100" value="30" oninput="updateCtxLabel(this.value)">
+                <div style="text-align:right; font-size:0.8em; color:var(--bill-yellow);">
+                    Last <span id="ctxLabel">30</span> Msgs
+                </div>
+            </div>
+            <button class="action-btn" onclick="closeModal('memoryModal')">UPDATE / 更新</button>
+        </div>
+    </div>
+
+    <div id="momentsModal" class="modal">
+        <div class="modal-content" style="background: #000; border: 1px solid #333; max-width: 420px;">
+            <span class="close-modal" onclick="closeModal('momentsModal')">✕</span>
+            <div style="text-align: center; margin-bottom: 15px;">
+                <h2 style="font-family:'Impact'; color: white; margin:0;">VOIDGRAM</h2>
+                <div style="font-size: 0.7em; color: #666;">THE SOCIAL NETWORK FOR NIGHTMARES</div>
+            </div>
+            
+            <button class="action-btn" onclick="generateMoment()" style="margin-bottom: 15px; background: #222; color: var(--bill-yellow); border-color: var(--bill-yellow);">
+                👁️ SUMMON NEW POST / 刷新帖子
+            </button>
+
+            <div id="moments-feed">
+                <div class="insta-card" id="current-post" style="display:none;">
+                    <div class="insta-header">
+                        <div class="insta-avatar">👁️</div>
+                        <div>
+                            <div class="insta-name">Bill_Cipher_Official ✅</div>
+                            <div class="insta-loc">Theraprism (Intergalactic Jail)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="insta-text-body">
+                        <div id="post-text-en">Loading chaos...</div>
+                        <div id="post-text-cn" class="insta-cn-body">加载混乱中...</div>
+                    </div>
+
+                    <div class="insta-actions">
+                        <span onclick="likePost(this)">🤍</span>
+                        <span>💬</span>
+                        <span>↗</span>
+                    </div>
+                    <div class="insta-comments" id="post-comments">
+                        </div>
+                </div>
+                <div id="moments-loading" style="text-align: center; color: #444; display:none;">
+                    <div style="font-size: 2em;">👁️</div>
+                    Generating Void Post...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            CONFIG: 'bill_cfg_v5_mobile',
+            HISTORY: 'bill_chat_context_v5',
+            CHAT_HTML: 'bill_chat_visual_v5',
+            BG_IMG: 'bill_bg_img'
+        };
+
+        // --- Config Init ---
+        let config = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG)) || {
+            endpoint: 'https://api.openai.com/v1/chat/completions',
+            key: '',
+            memory: '',
+            model: 'gpt-3.5-turbo',
+            ctxLimit: 30
+        };
+        let history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY)) || [];
+
+        // --- DOM Refs ---
+        const els = {
+            ep: document.getElementById('apiEndpoint'),
+            k: document.getElementById('apiKey'),
+            mem: document.getElementById('userMemory'),
+            mod: document.getElementById('modelInput'),
+            ctx: document.getElementById('ctxSlider'),
+            ctxL: document.getElementById('ctxLabel'),
+            chat: document.getElementById('chat-container'),
+            typing: document.getElementById('typing-indicator'),
+            input: document.getElementById('userInput'),
+            sendBtn: document.getElementById('sendBtn')
+        };
+
+        // Apply Config
+        els.ep.value = config.endpoint;
+        els.k.value = config.key;
+        els.mem.value = config.memory;
+        els.mod.value = config.model;
+        els.ctx.value = config.ctxLimit;
+        updateCtxLabel(config.ctxLimit);
+
+        // Restore UI
+        let savedHTML = localStorage.getItem(STORAGE_KEYS.CHAT_HTML);
+        if (savedHTML) {
+            const t = document.createElement('div'); t.innerHTML = savedHTML;
+            if(t.querySelector('#typing-indicator')) t.querySelector('#typing-indicator').remove();
+            els.chat.innerHTML = t.innerHTML;
+            els.chat.appendChild(els.typing);
+        }
+        let savedBG = localStorage.getItem(STORAGE_KEYS.BG_IMG);
+        if(savedBG) document.getElementById('bg-layer').style.backgroundImage = `url(${savedBG})`;
+
+        // --- Functions ---
+        function updateKeyDirectly(val) { config.key = val.trim(); saveData(); }
+
+        function saveData() {
+            config.endpoint = els.ep.value.trim();
+            config.key = els.k.value.trim();
+            config.memory = els.mem.value.trim();
+            config.model = els.mod.value.trim();
+            config.ctxLimit = parseInt(els.ctx.value);
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+            let clone = els.chat.cloneNode(true);
+            if(clone.querySelector('#typing-indicator')) clone.querySelector('#typing-indicator').remove();
+            localStorage.setItem(STORAGE_KEYS.CHAT_HTML, clone.innerHTML);
+        }
+
+        function clearAllData() {
+            if(confirm("BILL: DELETE EVERYTHING? / 删除所有数据？")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; saveData(); }
+        function acceptDisclaimer() { document.getElementById('disclaimerModal').style.display = 'none'; }
+
+        function uploadBg() {
+            const file = document.getElementById('bgInput').files[0];
+            if(file) {
+                const r = new FileReader();
+                r.onload = (e) => {
+                    document.getElementById('bg-layer').style.backgroundImage = `url(${e.target.result})`;
+                    try { localStorage.setItem(STORAGE_KEYS.BG_IMG, e.target.result); } catch(e){}
+                };
+                r.readAsDataURL(file);
+            }
+        }
+
+        function toggleTranslation() {
+            document.body.classList.toggle('show-translation');
+            const isEn = !document.body.classList.contains('show-translation');
+            document.getElementById('lbl-en').className = isEn ? 'lang-label lang-active' : 'lang-label';
+            document.getElementById('lbl-cn').className = isEn ? 'lang-label' : 'lang-label lang-active';
+        }
+
+        function updateCtxLabel(v) { document.getElementById('ctxLabel').innerText = v; }
+        els.mem.addEventListener('input', function() { document.getElementById('charCount').innerText = this.value.length; });
+
+        async function fetchModels() {
+            const k = els.k.value.trim();
+            if(!k) { alert("Need API Key first!"); return; }
+            let url = els.ep.value.trim().replace(/\/chat\/completions$/, '').replace(/\/$/, '');
+            if(!url.endsWith('/v1')) url += '/v1';
+            url += '/models';
+            const btn = event.target; btn.innerText = "...";
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${k}` } });
+                const data = await res.json();
+                const sel = document.getElementById('modelSelect');
+                sel.innerHTML = '<option value="" disabled selected>▼</option>';
+                if(data.data) {
+                    data.data.forEach(m => {
+                        let opt = document.createElement('option');
+                        opt.value = m.id; opt.innerText = m.id;
+                        sel.appendChild(opt);
+                    });
+                    alert("Models Loaded!");
+                }
+            } catch(e) { alert("Fetch Error: " + e.message); } finally { btn.innerText = "↻"; }
+        }
+
+        function fixUrl(url) {
+            let clean = url.trim().replace(/\/$/, "");
+            if(!clean.includes('/chat/completions')) {
+                return clean.includes('/v1') ? clean + '/chat/completions' : clean + '/v1/chat/completions';
+            }
+            return clean;
+        }
+
+        // --- CHAT LOGIC ---
+        async function startChat() {
+            const text = els.input.value.trim();
+            if(!text) return;
+            const effectiveKey = config.key || els.k.value.trim();
+            if(!effectiveKey) { alert("⚠️ KEY MISSING."); openModal('settingsModal'); return; }
+
+            addMsgUI('user', text);
+            els.input.value = '';
+
+            const sysPrompt = `
+            [ROLE]: You are BILL CIPHER.
+            [BIO]: 13-trillion-year-old Mind Demon. Destroyed Euclydia. Trapped in Theraprism.
+            [PERSONALITY]: Neurotic, Sadistic, Arrogant, Omniscient, Cunning, Cruel.
+            [RULES]:
+            1. NO ACTIONS (*sighs*). Dialogue ONLY.
+            2. OUTPUT: English Logic First. Then <cn>Chinese Translation</cn>.
+            3. TONE: Insult user ("Skin puppet"), God Complex.
+            
+            [OUTPUT FORMAT STRICT]:
+            English text here.
+            <cn>中文翻译放在这里</cn>
+            ###SPLIT###
+            (Optional 2nd bubble)
+            [STATUS BLOCK MUST BE AT END]:
+            <LOC>Theraprism | 心理棱镜</LOC>
+            <TIME>RealTime | 实时</TIME>
+            <CLOTH>2D_Pixel | 2D像素</CLOTH>
+            <STAT>Chatting | 聊天中</STAT>
+            <MOOD>Emoji Word | Emoji 中文词</MOOD>
+            <MIND>Creepy Short Phrase | 恐怖短语</MIND>
+            `;
+            
+            let msgs = [{ role: "system", content: sysPrompt }, { role: "system", content: `[WORLD/USER INFO]: ${config.memory}` }, ...history];
+            msgs.push({ role: "user", content: text });
+
+            els.sendBtn.disabled = true; els.sendBtn.innerText = "...";
+            els.typing.style.display = 'flex'; els.chat.scrollTop = els.chat.scrollHeight;
+
+            try {
+                const res = await fetch(fixUrl(config.endpoint), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveKey}` },
+                    body: JSON.stringify({ model: config.model, messages: msgs, max_tokens: 2000, temperature: 1.2 })
+                });
+                const data = await res.json();
+                if(data.error) throw new Error(data.error.message);
+                const raw = data.choices[0].message.content;
+                
+                history.push({ role: "user", content: text });
+                history.push({ role: "assistant", content: raw });
+                if(history.length > config.ctxLimit) history = history.slice(-config.ctxLimit);
+
+                processResponse(raw);
+            } catch(e) {
+                addMsgUI('bill', `[ERROR]: ${e.message}`);
+            } finally {
+                els.sendBtn.disabled = false; els.sendBtn.innerText = "SEND";
+                els.typing.style.display = 'none';
+                saveData();
+            }
+        }
+
+        function addMsgUI(role, content) {
+            let d = document.createElement('div');
+            d.className = `message ${role==='user'?'user-msg':'bill-msg'}`;
+            d.innerHTML = role === 'user' ? 
+                `${content}<button class="del-btn" onclick="deleteMessage(this)">❌</button>` :
+                `<div style="text-transform: uppercase; font-size: 0.7em; border-bottom: 2px solid black; margin-bottom: 4px;">BILL CIPHER</div><div class="msg-content">${content}</div><button class="del-btn" onclick="deleteMessage(this)">❌</button>`;
+            els.chat.insertBefore(d, els.typing);
+            els.chat.scrollTop = els.chat.scrollHeight;
+        }
+        function deleteMessage(btn) { btn.closest('.message').remove(); saveData(); }
+
+        async function processResponse(text) {
+            let clean = text;
+            let state = {};
+            ['LOC','TIME','CLOTH','STAT','MOOD','MIND'].forEach(t => {
+                let m = clean.match(new RegExp(`<${t}>(.*?)</${t}>`, 'i'));
+                if(m) { state[t.toLowerCase()] = m[1]; clean = clean.replace(m[0], ''); }
+            });
+            updateStatus(state);
+            let parts = clean.split('###SPLIT###');
+            for(let p of parts) {
+                if(!p.trim()) continue;
+                let en = p, cn = "";
+                let cm = p.match(/<cn>(.*?)<\/cn>/is);
+                if(cm) { cn = cm[1]; en = p.replace(cm[0], ""); }
+                let bubble = document.createElement('div');
+                bubble.className = 'message bill-msg';
+                bubble.innerHTML = `<div style="text-transform: uppercase; font-size: 0.7em; border-bottom: 2px solid black; margin-bottom: 4px;">BILL CIPHER</div><div class="msg-content"></div><button class="del-btn" onclick="deleteMessage(this)">❌</button>`;
+                els.chat.insertBefore(bubble, els.typing);
+                els.chat.scrollTop = els.chat.scrollHeight;
+                await typeWriter(bubble.querySelector('.msg-content'), en.trim());
+                if(cn) { let c = document.createElement('div'); c.className='cn-block'; c.innerText=cn.trim(); bubble.appendChild(c); }
+            }
+        }
+
+        function updateStatus(s) {
+            function setDual(id, txt) {
+                if(!txt) return;
+                let p = txt.split('|');
+                let en = p[0].trim();
+                let cn = p[1] ? p[1].trim() : en;
+                let el = document.getElementById(id);
+                el.querySelector('.status-en').innerText = en;
+                el.querySelector('.status-cn').innerText = cn;
+            }
+            setDual('bill-loc', s.loc);
+            setDual('bill-time', s.time);
+            setDual('bill-form', s.cloth);
+            setDual('bill-actn', s.stat);
+            setDual('bill-mood', s.mood);
+            setDual('bill-mind', s.mind);
+        }
+
+        function typeWriter(el, txt) {
+            return new Promise(r => {
+                let i=0; el.innerHTML='<span class="cursor"></span>';
+                function t() {
+                    if(i<txt.length) {
+                        let c = txt.charAt(i);
+                        if(c==='<') { let e=txt.indexOf('>',i); el.innerHTML=txt.substring(0,e+1)+'<span class="cursor"></span>'; i=e+1; setTimeout(t,0); return;}
+                        el.innerHTML=txt.substring(0,i+1)+'<span class="cursor"></span>'; i++; setTimeout(t, 15);
+                    } else { el.innerHTML=txt; r(); }
+                } t();
+            });
+        }
+
+        // --- VOIDGRAM LOGIC (FIXED BILINGUAL JSON) ---
+        const randomNetizens = ["User_772", "PizzaRat", "Generic_Human", "VoidWalker", "CatLover99", "NoobMaster69", "RealityGlitch"];
+
+        async function generateMoment() {
+            const k = config.key || els.k.value.trim();
+            if(!k) { alert("Key Missing!"); return; }
+
+            document.getElementById('current-post').style.display = 'none';
+            document.getElementById('moments-loading').style.display = 'block';
+
+            const randomUser = randomNetizens[Math.floor(Math.random() * randomNetizens.length)];
+            const randomContext = ["You suck!", "Is this real?", "Go back to your dimension", "Nice hat stupid", "Can I have money?"];
+            const pickedContext = randomContext[Math.floor(Math.random() * randomContext.length)];
+
+            // NEW PROMPT: Forces JSON to guarantee bilingual output
+            const prompt = `
+            You are Bill Cipher generating a social media post.
+            Reply ONLY in valid JSON format. No markdown.
+            
+            Scenario:
+            1. Write a short rant (POST_EN) about humans/chaos.
+            2. Translate it to Chinese (POST_CN).
+            3. Reply to user "${randomUser}" who said "${pickedContext}".
+            4. Reply in English (REPLY_EN) and Chinese (REPLY_CN).
+
+            JSON FORMAT:
+            {
+                "post_en": "...",
+                "post_cn": "...",
+                "reply_en": "...",
+                "reply_cn": "..."
+            }
+            `;
+
+            try {
+                const res = await fetch(fixUrl(config.endpoint), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${k}` },
+                    body: JSON.stringify({ model: config.model, messages: [{role: "system", content: prompt}], max_tokens: 500, temperature: 1.3 })
+                });
+                const data = await res.json();
+                let raw = data.choices[0].message.content;
+                
+                // Clean markdown if AI adds it
+                raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+                
+                let json;
+                try {
+                    json = JSON.parse(raw);
+                } catch(e) {
+                    console.error("JSON Parse Fail", raw);
+                    throw new Error("AI chaos prevented formatting.");
+                }
+
+                document.getElementById('moments-loading').style.display = 'none';
+                const postEl = document.getElementById('current-post');
+                postEl.style.display = 'block';
+                
+                document.getElementById('post-text-en').innerText = json.post_en || "ERROR";
+                document.getElementById('post-text-cn').innerText = json.post_cn || "错误";
+
+                const comms = document.getElementById('post-comments');
+                comms.innerHTML = '';
+                
+                let triggerRow = document.createElement('div');
+                triggerRow.className = 'comment-row';
+                triggerRow.innerHTML = `<span class="comment-user">${randomUser}:</span> ${pickedContext}`;
+                comms.appendChild(triggerRow);
+
+                let billRow = document.createElement('div');
+                billRow.className = 'comment-row bill-reply';
+                billRow.innerHTML = `<span class="comment-user" style="color:var(--bill-yellow)">BILL:</span> ${json.reply_en} <br> <span style="font-size:0.8em; opacity:0.7">${json.reply_cn}</span>`;
+                comms.appendChild(billRow);
+
+            } catch(e) {
+                alert("Failed: " + e.message);
+                document.getElementById('moments-loading').style.display = 'none';
+            }
+        }
+
+        function likePost(btn) {
+            if(btn.innerText === '🤍') {
+                btn.innerText = '💔';
+                btn.classList.add('broken-heart');
+            } else {
+                btn.innerText = '🤍';
+                btn.classList.remove('broken-heart');
+            }
+        }
+    </script>
+</body>
+</html>
+</html>
